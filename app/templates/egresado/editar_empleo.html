@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<div class="card p-4"><h1 class="h4">Editar empleo</h1>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label class="form-label" for="id_empresa">Empresa</label><select id="id_empresa" name="id_empresa" class="form-select mb-3" required>{% for empresa in empresas %}<option value="{{ empresa.id_empresa }}" {{ 'selected' if empleo.id_empresa == empresa.id_empresa else '' }}>{{ empresa.razon_social }}</option>{% endfor %}</select>
+{% for field,label in [('cargo','Cargo'),('tipo_contrato','Tipo de contrato'),('fecha_inicio','Fecha de inicio'),('fecha_fin','Fecha de fin')] %}
+<label class="form-label" for="{{ field }}">{{ label }}</label><input id="{{ field }}" name="{{ field }}" class="form-control mb-3" type="{{ 'date' if field.startswith('fecha') else 'text' }}" value="{{ empleo|attr(field) or '' }}" {{ 'required' if field in ['cargo','fecha_inicio'] else '' }}>{% endfor %}
+<label class="d-block mb-3"><input type="checkbox" name="es_actual" {{ 'checked' if empleo.es_actual else '' }}> Trabajo actualmente aquí</label>
+<label class="form-label" for="funciones">Funciones</label><textarea class="form-control mb-3" name="funciones" id="funciones">{{ empleo.funciones or '' }}</textarea>
+<button class="btn btn-primary">Guardar cambios</button><a class="btn btn-light" href="{{ url_for('egresado.empleos') }}">Cancelar</a>
+</form></div>{% endblock %}

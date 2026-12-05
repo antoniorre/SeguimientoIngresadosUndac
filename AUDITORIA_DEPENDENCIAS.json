@@ -1,0 +1,170 @@
+{
+  "scope": "Dependencias directas instaladas localmente; no incluye transitivas ni imagen Docker",
+  "missing": [
+    "defusedxml",
+    "xlrd"
+  ],
+  "packages": [
+    {
+      "package": {
+        "name": "Flask",
+        "ecosystem": "PyPI"
+      },
+      "version": "3.0.3",
+      "result": {
+        "vulns": [
+          {
+            "id": "GHSA-68rp-wp8r-4726",
+            "modified": "2026-09-10T03:49:54.354981Z"
+          },
+          {
+            "id": "PYSEC-2026-2151",
+            "modified": "2026-07-13T07:15:25.033843Z"
+          }
+        ]
+      }
+    },
+    {
+      "package": {
+        "name": "Flask-Bcrypt",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.0.1",
+      "result": {}
+    },
+    {
+      "package": {
+        "name": "Flask-Login",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.6.3",
+      "result": {}
+    },
+    {
+      "package": {
+        "name": "Flask-Mail",
+        "ecosystem": "PyPI"
+      },
+      "version": "0.10.0",
+      "result": {}
+    },
+    {
+      "package": {
+        "name": "Flask-SQLAlchemy",
+        "ecosystem": "PyPI"
+      },
+      "version": "3.1.1",
+      "result": {}
+    },
+    {
+      "package": {
+        "name": "Flask-WTF",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.2.1",
+      "result": {}
+    },
+    {
+      "package": {
+        "name": "PyMySQL",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.2.0",
+      "result": {}
+    },
+    {
+      "package": {
+        "name": "python-dotenv",
+        "ecosystem": "PyPI"
+      },
+      "version": "1.0.1",
+      "result": {
+        "vulns": [
+          {
+            "id": "GHSA-mf9w-mj56-hr94",
+            "modified": "2026-09-10T03:51:02.363430Z"
+          },
+          {
+            "id": "PYSEC-2026-2270",
+            "modified": "2026-07-13T07:15:44.015809Z"
+          }
+        ]
+      }
+    },
+    {
+      "package": {
+        "name": "email-validator",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.3.0",
+      "result": {}
+    },
+    {
+      "package": {
+        "name": "requests",
+        "ecosystem": "PyPI"
+      },
+      "version": "2.32.3",
+      "result": {
+        "vulns": [
+          {
+            "id": "GHSA-9hjg-9r4m-mvj7",
+            "modified": "2026-09-10T03:50:25.139398Z"
+          },
+          {
+            "id": "GHSA-gc5v-m9x4-r6x2",
+            "modified": "2026-09-10T03:50:39.207922Z"
+          },
+          {
+            "id": "PYSEC-2026-1872",
+            "modified": "2026-07-07T17:47:00.332079Z"
+          },
+          {
+            "id": "PYSEC-2026-2275",
+            "modified": "2026-07-13T07:15:43.964902Z"
+          }
+        ]
+      }
+    },
+    {
+      "package": {
+        "name": "Pillow",
+        "ecosystem": "PyPI"
+      },
+      "version": "12.3.0",
+      "result": {}
+    },
+    {
+      "package": {
+        "name": "reportlab",
+        "ecosystem": "PyPI"
+      },
+      "version": "5.0.0",
+      "result": {}
+    },
+    {
+      "package": {
+        "name": "openpyxl",
+        "ecosystem": "PyPI"
+      },
+      "version": "3.1.5",
+      "result": {}
+    },
+    {
+      "package": {
+        "name": "matplotlib",
+        "ecosystem": "PyPI"
+      },
+      "version": "3.11.1",
+      "result": {}
+    },
+    {
+      "package": {
+        "name": "gunicorn",
+        "ecosystem": "PyPI"
+      },
+      "version": "22.0.0",
+      "result": {}
+    }
+  ]
+}

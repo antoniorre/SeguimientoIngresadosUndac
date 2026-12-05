@@ -1,0 +1,64 @@
+name: seguimiento-egresados
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: seguimiento_egresados
+      MYSQL_USER: egresados
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Ejecuta setup.ps1}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Ejecuta setup.ps1}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u egresados seguimiento_egresados -e "SELECT 1"']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+    restart: unless-stopped
+  flask:
+    build: .
+    environment:
+      REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-false}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      SECRET_KEY: ${SECRET_KEY:?Ejecuta setup.ps1}
+      DB_PASSWORD: ${DB_PASSWORD:?Ejecuta setup.ps1}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-localhost,127.0.0.1,flask}
+      UNIVERSITY_API_URL: ${UNIVERSITY_API_URL:-}
+      MAIL_SERVER: ${MAIL_SERVER:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_DEFAULT_SENDER: ${MAIL_DEFAULT_SENDER:-}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: seguimiento_egresados
+      DB_USER: egresados
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/app/static/uploads
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://localhost:5000/healthz")']
+      interval: 15s
+      timeout: 5s
+      retries: 8
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+  node:
+    build: ./node
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      FLASK_URL: http://flask:5000
+    depends_on:
+      flask:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+volumes:
+  mysql_data:
+  uploads:

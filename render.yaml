@@ -1,0 +1,65 @@
+# Servicios de pago. Revisar el total mostrado por Render antes de confirmar.
+services:
+  - type: pserv
+    name: seguimiento-undac-mysql
+    runtime: docker
+    plan: standard
+    region: oregon
+    dockerfilePath: ./docker/render/mysql.Dockerfile
+    dockerContext: .
+    autoDeployTrigger: off
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+    envVars:
+      - key: MYSQL_DATABASE
+        value: seguimiento_egresados
+      - key: MYSQL_USER
+        value: egresados
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+  - type: web
+    name: seguimientoingresadosundac
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./docker/render/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: off
+    healthCheckPath: /healthz
+    disk:
+      name: archivos-adjuntos
+      mountPath: /app/app/static/uploads
+      sizeGB: 1
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DB_HOST
+        fromService:
+          name: seguimiento-undac-mysql
+          type: pserv
+          property: host
+      - key: DB_PASSWORD
+        fromService:
+          name: seguimiento-undac-mysql
+          type: pserv
+          envVarKey: MYSQL_PASSWORD
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        value: egresados
+      - key: DB_NAME
+        value: seguimiento_egresados
+      - key: PORT
+        value: "10000"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: PUBLIC_HTTPS
+        value: "true"
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "true"
+      - key: MAIL_PORT
+        value: "587"

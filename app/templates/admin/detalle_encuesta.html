@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block titulo %}{{ encuesta.nombre }}{% endblock %}
+{% block contenido %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('admin.encuestas') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div>
+            <h4 class="mb-0">{{ encuesta.nombre }}</h4>
+            <div class="text-muted small">Año {{ encuesta.anio }} · {{ total_respuestas }} egresado(s) han respondido</div>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <span class="badge fs-6 align-self-center
+            {% if encuesta.estado == 'publicada' %}bg-success
+            {% elif encuesta.estado == 'cerrada' %}bg-secondary
+            {% else %}bg-warning text-dark{% endif %}">
+            {{ encuesta.estado|capitalize }}
+        </span>
+
+        {% if rol_activo in ['administrador', 'utsag'] %}
+            {% if encuesta.estado == 'borrador' %}
+            <form method="POST" action="{{ url_for('admin.publicar_encuesta', id=encuesta.id_encuesta) }}"
+                  onsubmit="return confirm('¿Publicar esta encuesta? Los egresados podrán responderla.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-success btn-sm"><i class="bi bi-broadcast me-1"></i>Publicar</button>
+            </form>
+            {% elif encuesta.estado == 'publicada' %}
+            <form method="POST" action="{{ url_for('admin.cerrar_encuesta', id=encuesta.id_encuesta) }}"
+                  onsubmit="return confirm('¿Cerrar esta encuesta? Ya no se podrá responder.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-lock me-1"></i>Cerrar</button>
+            </form>
+            {% endif %}
+            {% if encuesta.estado == 'borrador' and total_respuestas == 0 %}
+            <form method="POST" action="{{ url_for('admin.eliminar_encuesta', id=encuesta.id_encuesta) }}"
+                  onsubmit="return confirm('¿Eliminar esta encuesta y todas sus preguntas?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+            </form>
+            {% endif %}
+        {% endif %}
+
+        <a href="{{ url_for('admin.resultados_encuesta', id=encuesta.id_encuesta) }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-bar-chart me-1"></i>Ver resultados
+        </a>
+    </div>
+</div>
+
+{% if encuesta.descripcion %}
+<div class="alert alert-light border small mb-4">{{ encuesta.descripcion }}</div>
+{% endif %}
+
+<div class="row g-4">
+    <!-- Esta columna SIEMPRE se muestra, sin importar el rol -->
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-list-ol me-2"></i>Preguntas ({{ preguntas|length }})
+            </div>
+            <div class="card-body p-0">
+                {% if preguntas %}
+                <ul class="list-group list-group-flush">
+                    {% for p in preguntas %}
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="fw-semibold small">
+                                    {{ loop.index }}. {{ p.texto }}
+                                    {% if p.obligatoria %}<span class="text-danger">*</span>{% endif %}
+                                </div>
+                                <span class="badge bg-light text-dark border mt-1">
+                                    {{ p.tipo.replace('_',' ')|capitalize }}
+                                </span>
+                                {% if p.opciones %}
+                                <div class="text-muted small mt-1">
+                                    Opciones: {{ p.opciones|map(attribute='texto')|join(', ') }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% if rol_activo in ['administrador', 'utsag'] and encuesta.estado == 'borrador' %}
+                            <form method="POST"
+                                  action="{{ url_for('admin.eliminar_pregunta', id=encuesta.id_encuesta, id_pregunta=p.id_pregunta) }}"
+                                  onsubmit="return confirm('¿Eliminar esta pregunta?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-danger border-0">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="text-center text-muted py-4 small">Aún no hay preguntas.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Esta columna solo aplica a admin/utsag: agregar preguntas -->
+    {% if rol_activo in ['administrador', 'utsag'] %}
+    <div class="col-lg-5">
+        {% if encuesta.estado == 'borrador' %}
+        <div class="card">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-plus-circle me-2"></i>Agregar pregunta
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin.nueva_pregunta', id=encuesta.id_encuesta) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label">Pregunta <span class="text-danger">*</span></label>
+                        <textarea name="texto" class="form-control" rows="2" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tipo de respuesta <span class="text-danger">*</span></label>
+                        <select name="tipo" id="tipo-pregunta" class="form-select" required>
+                            <option value="texto">Texto libre</option>
+                            <option value="numero">Número</option>
+                            <option value="si_no">Sí / No</option>
+                            <option value="opcion_unica">Opción única</option>
+                            <option value="opcion_multiple">Opción múltiple</option>
+                        </select>
+                    </div>
+                    <div class="mb-3 d-none" id="bloque-opciones">
+                        <label class="form-label">Opciones <span class="text-danger">*</span></label>
+                        <textarea name="opciones" class="form-control" rows="4"
+                                  placeholder="Una opción por línea"></textarea>
+                        <div class="form-text">Mínimo 2 opciones, una por línea.</div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="obligatoria" id="obligatoria" class="form-check-input" checked>
+                        <label class="form-check-label" for="obligatoria">Pregunta obligatoria</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-plus-lg me-1"></i>Agregar pregunta
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-secondary small">
+            <i class="bi bi-lock me-1"></i>
+            Esta encuesta ya fue publicada. No se pueden agregar ni eliminar preguntas.
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<script>
+const tipoSelect = document.getElementById('tipo-pregunta');
+const bloqueOpciones = document.getElementById('bloque-opciones');
+if (tipoSelect) {
+    tipoSelect.addEventListener('change', function () {
+        const necesitaOpciones = this.value === 'opcion_unica' || this.value === 'opcion_multiple';
+        bloqueOpciones.classList.toggle('d-none', !necesitaOpciones);
+    });
+}
+</script>
+{% endblock %}

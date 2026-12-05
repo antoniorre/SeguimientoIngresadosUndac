@@ -1,0 +1,204 @@
+<!-- app/templates/base_public.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Sistema de Egresados — UNDAC{% endblock %}</title>
+    
+    <!-- Bootstrap y Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <!-- CSS Personalizado -->
+    <link href="{{ url_for('static', filename='css/public.css') }}" rel="stylesheet">
+    
+    <!-- Bloque para CSS adicional en páginas específicas -->
+    {% block head_extra %}{% endblock %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/minimal.css') }}">
+<script defer src="{{ url_for('static', filename='js/security.js') }}"></script>
+</head>
+<body>
+
+    <!-- ========================================= -->
+    <!-- NAVBAR PRINCIPAL (Azul con logo y login) -->
+    <!-- ========================================= -->
+    <nav class="navbar-publica">
+        <div class="container d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+                <img src="{{ url_for('static', filename='img/sistemas_logo.png') }}" 
+                     alt="Logo" style="height:40px;">
+                <div>
+                    <div class="text-white fw-bold" style="font-size:.9rem;line-height:1.2">
+                        Egresados Sistemas
+                    </div>
+                    <div class="text-white-50" style="font-size:.7rem;">
+                        Escuela de Sistemas y Computación — UNDAC
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+{% if current_user.is_authenticated %}<a class="btn btn-light btn-sm" href="{{ url_for('accounts.home') }}">Mi cuenta</a><form method="post" action="{{ url_for('auth.logout') }}" class="m-0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Cerrar sesión</button></form>{% else %}                <a href="{{ url_for('auth.login') }}" 
+                   class="btn btn-light btn-sm fw-semibold text-dark">
+                    <i class="bi bi-person-circle me-1"></i>Iniciar sesión
+                </a>{% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========================================= -->
+    <!-- MENÚ DE NAVEGACIÓN (Inicio, Quiénes somos, etc.) -->
+    <!-- ========================================= -->
+    {% include '_navbar_menu.html' %}
+
+    <!-- ========================================= -->
+    <!-- CONTENIDO PRINCIPAL DE CADA PÁGINA -->
+    <!-- ========================================= -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- ========================================= -->
+    <!-- FOOTER -->
+    <!-- ========================================= -->
+    <footer class="bg-dark text-white-50 py-5">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <img src="{{ url_for('static', filename='img/sistemas_logo.png') }}" 
+                             alt="Logo" style="height:30px;opacity:.7;">
+                        <span class="text-white fw-bold">Egresados Sistemas</span>
+                    </div>
+                    <p class="small">Escuela de Ingeniería de Sistemas y Computación<br>UNDAC — Cerro de Pasco, Perú</p>
+                    <p class="small"><i class="bi bi-geo-alt me-1"></i> 413 Av. Los Próceres — Cerro de Pasco, Pasco</p>
+                </div>
+                <div class="col-md-3">
+                    <h6 class="text-white fw-bold">Sistemas UNDAC</h6>
+                    <div class="d-flex flex-column small">
+                        <a href="https://extranet.undac.edu.pe/" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-box-arrow-up-right me-1"></i>Extranet UNDAC 2.0</a>
+                        <a href="https://digital.undac.edu.pe/MesadePartes.jsp" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-box-arrow-up-right me-1"></i>Gestión Documental</a>
+                        <a href="http://posgrado.undac.edu.pe/" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-box-arrow-up-right me-1"></i>Sistema Posgrado</a>
+                        <a href="https://gradostitulos.undac.edu.pe/home" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-box-arrow-up-right me-1"></i>Grados y Títulos</a>
+                        <a href="http://comedor.undac.edu.pe:8094/" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-box-arrow-up-right me-1"></i>Comedor Universitario</a>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <h6 class="text-white fw-bold">Recursos</h6>
+                    <div class="d-flex flex-column small">
+                        <a href="https://undac.edu.pe/" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-box-arrow-up-right me-1"></i>Página Principal UNDAC</a>
+                        <a href="https://sistemas.undac.edu.pe/" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-box-arrow-up-right me-1"></i>Página de Sistemas</a>
+                        <a href="https://undac.edu.pe/radio" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-box-arrow-up-right me-1"></i>Radio Universitaria</a>
+                        <a href="https://drive.google.com/file/d/1tK4dRZsJH-ATvFHIp6vGM5gBeV4IN_rh/view" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-box-arrow-up-right me-1"></i>Documento FUT</a>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <h6 class="text-white fw-bold">Redes y Contacto</h6>
+                    <div class="d-flex flex-column small">
+                        <a href="https://web.facebook.com/sistemaspasco/" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-facebook me-1"></i>Facebook Sistemas</a>
+                        <a href="https://www.linkedin.com/in/universidad-nacional-daniel-alcides-carri%C3%B3n-undac-51b82837b/" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-linkedin me-1"></i>LinkedIn UNDAC</a>
+                        <a href="{{ url_for('public.ofertas') }}" target="_blank" class="text-white-50 text-decoration-none"><i class="bi bi-briefcase me-1"></i>Bolsa de trabajo</a>
+                        <a href="{{ url_for('auth.login') }}" class="text-white-50 text-decoration-none"><i class="bi bi-person-circle me-1"></i>Acceso egresados</a>
+                    </div>
+                </div>
+            </div>
+            <hr class="border-secondary opacity-25 my-4">
+            <div class="d-flex justify-content-between align-items-center small flex-wrap">
+                <div>© {{ anio }} Sistema de Egresados — Ingeniería de Sistemas y Computación, UNDAC.</div>
+                <button type="button" class="btn-secreto text-white-50 bg-transparent border-0 small" 
+                    onclick="abrirCreditos()">✦</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================= -->
+    <!-- MODAL CRÉDITOS -->
+    <!-- ========================================= -->
+    <div id="modal-creditos" class="modal-creditos" style="display: none;">
+        <div class="modal-contenido" style="background: rgba(30, 41, 59, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; padding: 25px; max-width: 380px;">
+            
+            <button class="modal-close" onclick="cerrarCreditos()" style="color: #94a3b8; top: 16px; right: 16px;">
+                <i class="bi bi-x-lg"></i>
+            </button>
+            
+            <div class="modal-body" style="font-size: 11px; line-height: 1.2;">
+                <audio id="musica-creditos" src="{{ url_for('static', filename='img/Stumfol Prisoner Medbay Song - The Surge.mp3') }}" preload="none" loop></audio>
+                
+                <img src="{{ url_for('static', filename='img/hacker.png') }}" alt="Créditos" class="modal-img" style="width: 140px; height: 140px; margin: 0 auto 16px; border: 2px solid rgba(255, 255, 255, 0.15); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);">
+                
+                <h3 style="color: #38bdf8; font-size: 14px; margin-bottom: 6px; font-weight: 700;">Agradecimientos</h3>
+                
+                <p style="color: #94a3b8; margin-bottom: 10px; font-size: 11px; line-height: 1.2;">Créditos a los que me ayudaron con esta terrible práctica:</p>
+                
+                <ul class="lista-colaboradores" style="margin-bottom: 14px;">
+                    <li style="color: #e2e8f0; font-size: 11px; line-height: 1.2; margin-bottom: 4px; gap: 8px;"><i class="bi bi-terminal" style="color: #38bdf8; font-size: 11px;"></i> García Torres</li>
+                    <li style="color: #e2e8f0; font-size: 11px; line-height: 1.2; margin-bottom: 4px; gap: 8px;"><i class="bi bi-terminal" style="color: #38bdf8; font-size: 11px;"></i> Cueva Condor</li>
+                    <li style="color: #e2e8f0; font-size: 11px; line-height: 1.2; margin-bottom: 4px; gap: 8px;"><i class="bi bi-terminal" style="color: #38bdf8; font-size: 11px;"></i> Rojas Castillo</li>
+                    <li style="color: #e2e8f0; font-size: 11px; line-height: 1.2; margin-bottom: 4px; gap: 8px;"><i class="bi bi-terminal" style="color: #38bdf8; font-size: 11px;"></i> De la Cruz Rojas</li>
+                    <li style="color: #e2e8f0; font-size: 11px; line-height: 1.2; margin-bottom: 0; gap: 8px;"><i class="bi bi-terminal" style="color: #38bdf8; font-size: 11px;"></i> Poma Mandujano</li>
+                </ul>
+                
+                <p style="color: #38bdf8; font-weight: bold; margin-bottom: 12px; font-size: 11px;"><i>Gracias Totales</i></p>
+                
+                <hr style="border: 0; border-top: 1px solid rgba(79, 196, 241, 0.589); margin-bottom: 12px;">
+                
+                <p style="margin-bottom: 0; line-height: 1.2;"><small style="color: #94a3b8; font-size: 10px;">Practicante: <b style="color: #f8fafc;">Jhoshua Valladares</b></small></p>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========================================= -->
+    <!-- SCRIPTS -->
+    <!-- ========================================= -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function obtenerModalCreditos() {
+            return document.getElementById('modal-creditos');
+        }
+
+        function obtenerMusicaCreditos() {
+            return document.getElementById('musica-creditos');
+        }
+
+        function abrirCreditos() {
+            const modalCreditos = obtenerModalCreditos();
+            const musicaCreditos = obtenerMusicaCreditos();
+
+            if (modalCreditos) modalCreditos.style.display = 'flex';
+
+            if (musicaCreditos) {
+                musicaCreditos.volume = 0.4;
+                musicaCreditos.currentTime = 0; // Reinicia el audio al abrir
+                musicaCreditos.play().catch(error => {
+                    console.log("El navegador bloqueó el audio:", error);
+                });
+            }
+        }
+
+        function cerrarCreditos() {
+            const modalCreditos = obtenerModalCreditos();
+            const musicaCreditos = obtenerMusicaCreditos();
+
+            if (modalCreditos) modalCreditos.style.display = 'none';
+
+            if (musicaCreditos) {
+                musicaCreditos.pause(); // Detiene la música
+                musicaCreditos.currentTime = 0; // Reinicia la pista al inicio
+            }
+        }
+        window.addEventListener('click', function(event) {
+            const modalCreditos = obtenerModalCreditos();
+
+            if (event.target === modalCreditos) {
+                cerrarCreditos();
+            }
+        });
+    </script>
+    
+    <!-- Bloque para scripts adicionales en páginas específicas -->
+    {% block scripts_extra %}{% endblock %}
+{% include '_accessibility.html' %}
+</body>
+</html>

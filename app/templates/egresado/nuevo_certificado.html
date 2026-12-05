@@ -1,0 +1,91 @@
+<!-- app/templates/egresado/nuevo_certificado.html -->
+{% extends "base.html" %}
+{% block titulo %}Agregar certificado{% endblock %}
+
+{% block contenido %}
+<div class="d-flex align-items-center gap-2 mb-4">
+    <a href="{{ url_for('egresado.certificados') }}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <h4 class="mb-0">Agregar certificado o especialización</h4>
+</div>
+
+<form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <i class="bi bi-patch-check me-2"></i>Datos del certificado
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info py-2 small mb-3">
+                <i class="bi bi-info-circle me-1"></i>
+                Solo son obligatorios el <strong>nombre</strong> y la
+                <strong>institución emisora</strong>. Los demás campos son opcionales.
+            </div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label">Tipo <span class="text-danger">*</span></label>
+                     <select name="tipo" class="form-select" id="tipo-cert" required>
+                        <option value="externo">Externo (Coursera, instituto, etc.)</option>
+                        <option value="interno">Interno (UNDAC, institucional)</option>
+                    </select>
+                    <div class="col-sm-6">
+                    <label class="form-label">Categoría <span class="text-danger">*</span></label>
+                        <select name="categoria" class="form-select" id="categoria-cert" required>
+                            <option value="curso">Curso</option>
+                            <option value="capacitacion">Capacitación</option>
+                            <option value="diplomado">Diplomado</option>
+                            <option value="idioma">Idioma</option>
+                            <option value="otro">Otro</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-6" id="col-nivel-idioma" style="display:none;">
+                        <label class="form-label">Nivel de idioma</label>
+                        <select name="nivel_idioma" class="form-select">
+                            <option value="">Seleccionar</option>
+                            <option value="basico">Básico</option>
+                            <option value="intermedio">Intermedio</option>
+                            <option value="avanzado">Avanzado</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label">Nombre <span class="text-danger">*</span></label>
+                    <input type="text" name="nombre" class="form-control" required
+                           placeholder="Ej: Python para ciencia de datos">
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label">Institución emisora <span class="text-danger">*</span></label>
+                    <input type="text" name="institucion_emisora" class="form-control" required
+                           placeholder="Ej: Coursera, UNDAC, SENATI...">
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label">Fecha de emisión</label>
+                    <input type="date" name="fecha_emision" class="form-control">
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label">URL de credencial
+                        <span class="text-muted small">(para certificados digitales)</span>
+                    </label>
+                    <input type="url" name="url_credencial" class="form-control"
+                           placeholder="https://...">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg me-1"></i>Guardar certificado
+        </button>
+        <a href="{{ url_for('egresado.certificados') }}" class="btn btn-outline-secondary">
+            Cancelar
+        </a>
+    </div>
+</form>
+
+{% block scripts %}
+<script>
+    document.getElementById('categoria-cert').addEventListener('change', function() {document.getElementById('col-nivel-idioma').style.display = this.value === 'idioma' ? '' : 'none';});
+</script>
+{% endblock %}
+{% endblock %}

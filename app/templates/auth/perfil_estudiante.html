@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block titulo %}Mi perfil de estudiante{% endblock %}
+{% block contenido %}<section class="card p-4"><p class="eyebrow">Estudiante · UNDAC</p><h1 class="h3">{{ estudiante.nombres }} {{ estudiante.apellidos }}</h1><p class="text-muted">Estos datos se obtuvieron de UNDAC al crear tu cuenta.</p>
+<dl><dt>Código de estudiante</dt><dd>{{ estudiante.codigo_universitario }}</dd><dt>Programa</dt><dd>{{ estudiante.programa or 'No informado' }}</dd><dt>Currícula</dt><dd>{{ estudiante.curricula or 'No informada' }}</dd><dt>Correo de recuperación</dt><dd>{{ current_user.correo }}</dd></dl>
+<div class="d-flex gap-2"><a class="btn btn-primary" href="{{ url_for('public.ofertas') }}">Ver oportunidades</a><a class="btn btn-light" href="{{ url_for('public.noticias') }}">Leer noticias</a></div></section>{% endblock %}
