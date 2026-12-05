@@ -7,6 +7,8 @@ El archivo `render.yaml` prepara dos servicios Docker en Oregon:
 
 Estos recursos son **de pago**. Revisar y aceptar el total en Render antes de desplegar. El repositorio por sí solo no crea servicios ni cobra. No usar un disco efímero para MySQL ni para adjuntos.
 
+Estimación consultada el 4 de diciembre de 2026: web USD 7/mes, MySQL USD 25/mes y 11 GB de discos a USD 0.25/GB/mes: **USD 34.75/mes de base**, sin impuestos ni excedentes. La cuenta de Render solicitó registrar una tarjeta; no se activaron servicios de pago.
+
 ## Instalación nueva
 
 1. Conectar este repositorio privado en Render → New → Blueprint, rama `main` y archivo `render.yaml`.
@@ -33,5 +35,15 @@ La instalación en Render comienza con una base nueva. Publicar el código no im
 - Acceso del administrador inicial, Secretaría y prueba de persistencia tras un nuevo despliegue.
 
 La publicación no equivale a una auditoría de seguridad. Los logs nunca deben contener contraseñas ni códigos de verificación.
+
+## Verificación local del 4 de diciembre de 2026
+
+- Construcción correcta de las imágenes de web y MySQL para Render.
+- 38 pruebas Python aprobadas en la nueva imagen y una prueba del proxy Node aprobada. Los correos de las pruebas son simulados.
+- Instalación desde una base MySQL vacía y respuesta correcta de `/healthz` y `/crear-cuenta`.
+- Un registro y un adjunto ficticios sobrevivieron a recrear ambos contenedores usando volúmenes persistentes; la prueba se realizó en un entorno separado de la aplicación local.
+- Revisión de los archivos versionados: excluidos `.env`, datos locales, adjuntos, registros de ejecución y credenciales privadas. No se importaron cuentas locales a Render.
+
+Estado: código subido a GitHub; despliegue público pendiente de autorizar costos y registrar el medio de pago. El correo institucional todavía necesita configuración y prueba real. La dirección pública solicitada aún no ha sido asignada.
 
 Documentación: https://render.com/docs/deploy-mysql y https://render.com/docs/disks

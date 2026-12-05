@@ -7,7 +7,7 @@ services:
     region: oregon
     dockerfilePath: ./docker/render/mysql.Dockerfile
     dockerContext: .
-    autoDeployTrigger: off
+    autoDeployTrigger: "off"
     disk:
       name: mysql-data
       mountPath: /var/lib/mysql
@@ -28,7 +28,7 @@ services:
     region: oregon
     dockerfilePath: ./docker/render/Dockerfile
     dockerContext: .
-    autoDeployTrigger: off
+    autoDeployTrigger: "off"
     healthCheckPath: /healthz
     disk:
       name: archivos-adjuntos
