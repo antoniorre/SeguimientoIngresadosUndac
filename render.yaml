@@ -28,6 +28,12 @@ services:
         value: "true"
       - key: MAIL_PROVIDER
         value: brevo
+      - key: MAIL_DEFAULT_SENDER
+        value: aroblesm@undac.edu.pe
+      - key: BREVO_API_KEY
+        sync: false
+      - key: UNIVERSITY_API_URL
+        value: https://api.undac.edu.pe/tasks/a3945a7384cbdcd33f49e8f5b8ec29f5/91f33e2776c526b9cca723a63476f028
       - key: INITIAL_ADMIN_EMAIL
         value: aroblesm@undac.edu.pe
       - key: INITIAL_ADMIN_PASSWORD
