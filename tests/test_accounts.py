@@ -13,7 +13,7 @@ from app.accounts import AccountProfile,RegistrationDraft,GraduateRequest,Access
 
 class AccountTests(unittest.TestCase):
     def setUp(self):
-        self.app=create_app();self.app.config.update(TESTING=True,WTF_CSRF_ENABLED=False,MAIL_SERVER='smtp.test.invalid',MAIL_DEFAULT_SENDER='test@undac.edu.pe',REQUIRE_EMAIL_VERIFICATION=False)
+        self.app=create_app();self.app.config.update(TESTING=True,WTF_CSRF_ENABLED=False,MAIL_PROVIDER='smtp',BREVO_API_KEY='',MAIL_SERVER='smtp.test.invalid',MAIL_DEFAULT_SENDER='test@undac.edu.pe',REQUIRE_EMAIL_VERIFICATION=False)
         self.ctx=self.app.app_context();self.ctx.push();db.create_all()
         self.client=self.app.test_client()
         for r in ('miembro','egresado','secretario','administrador'): db.session.add(Roles(nombre=r))

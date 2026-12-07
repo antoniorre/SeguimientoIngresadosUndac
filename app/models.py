@@ -170,6 +170,15 @@ class Egresados(db.Model):
         else:
             self.nivel_maximo = 'egresado'
 
+    def incorporar_grado(self, tipo):
+        tipos = ('bachiller', 'titulado', 'maestria', 'doctorado', 'phd')
+        if tipo not in tipos:
+            raise ValueError('Tipo de grado inválido.')
+        flags = ('es_bachiller', 'es_titulado', 'tiene_maestria', 'tiene_doctorado', 'tiene_phd')
+        for flag in flags[:tipos.index(tipo) + 1]:
+            setattr(self, flag, 1)
+        self.actualizar_nivel_maximo()
+
 
 # ------------------------------------------------------------
 # 7. USUARIOS

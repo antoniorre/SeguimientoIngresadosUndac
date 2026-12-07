@@ -14,7 +14,7 @@ from datetime import date
 def encuestas():
     rol_activo = current_user.rol_activo_nombre()
     q = Encuesta.query
-    if rol_activo not in ('administrador', 'utsag'):
+    if rol_activo not in ('administrador', 'coordinador'):
         q = q.filter(Encuesta.estado != 'borrador')
     lista = q.order_by(Encuesta.anio.desc(), Encuesta.id_encuesta.desc()).all()
     return render_template('admin/encuestas.html', encuestas=lista, rol_activo=rol_activo)
@@ -48,7 +48,7 @@ def detalle_encuesta(id):
     enc = Encuesta.query.get_or_404(id)
     rol_activo = current_user.rol_activo_nombre()
 
-    if enc.estado == 'borrador' and rol_activo not in ('administrador', 'utsag'):
+    if enc.estado == 'borrador' and rol_activo not in ('administrador', 'coordinador'):
         flash('Esta encuesta aún no está disponible.', 'warning')
         return redirect(url_for('admin.encuestas'))
 

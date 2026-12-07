@@ -71,7 +71,7 @@ def egresados():
     anios_ing  = sorted([r[0] for r in db.session.query(Egresados.anio_ingreso).distinct() if r[0]])
     anios_eg   = sorted([r[0] for r in db.session.query(Egresados.anio_egreso).distinct()  if r[0]])
 
-    if rol_activo in ('administrador', 'utsag'):
+    if rol_activo in ('administrador', 'coordinador'):
         facultades = Facultades.query.order_by(Facultades.nombre).all()
     elif rol_activo == 'coordinador':
         ids_fac = _facultades_de_coordinador(current_user.id_personal)

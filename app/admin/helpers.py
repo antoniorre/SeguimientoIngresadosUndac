@@ -4,12 +4,13 @@ from flask import redirect, url_for, flash, request
 from flask_login import current_user
 from app.extensions import db
 from app.models import Roles, AsignacionesPersonal, ProgramasEstudio, Respuestas, Egresados, Curriculas
+from app.school_scope import enabled as school_only, school_faculty_ids, school_program_ids
 
 
 def solo_admin(f):
     @wraps(f)
     def decorado(*args, **kwargs):
-        if not current_user.is_authenticated or current_user.rol_activo_nombre() not in ('administrador', 'utsag', 'coordinador', 'docente_responsable', 'secretario'):
+        if not current_user.is_authenticated or current_user.rol_activo_nombre() not in ('administrador', 'coordinador', 'secretario'):
             flash('No tienes permiso para acceder.', 'danger')
             return redirect(url_for('auth.login'))
         return f(*args, **kwargs)
@@ -20,10 +21,14 @@ def requiere_rol(*roles_permitidos):
     def decorador(f):
         @wraps(f)
         def decorado(*args, **kwargs):
-            if not current_user.is_authenticated or current_user.rol_activo_nombre() not in ('administrador', 'utsag', 'coordinador', 'docente_responsable', 'secretario'):
+            if not current_user.is_authenticated or current_user.rol_activo_nombre() not in ('administrador', 'coordinador', 'secretario'):
                 flash('No tienes permiso para acceder.', 'danger')
                 return redirect(url_for('auth.login'))
-            if current_user.rol_activo_nombre() not in roles_permitidos:
+            active = current_user.rol_activo_nombre()
+            # En la Escuela, el coordinador asume también las funciones de
+            # seguimiento que antes estaban separadas como UTSAG/docente.
+            allowed = active in roles_permitidos or (school_only() and active == 'coordinador' and bool({'utsag', 'docente_responsable'} & set(roles_permitidos)))
+            if not allowed:
                 flash('No tienes permiso para acceder a esta sección.', 'danger')
                 return redirect(url_for('admin.dashboard'))
             return f(*args, **kwargs)
@@ -32,6 +37,8 @@ def requiere_rol(*roles_permitidos):
 
 
 def _facultades_de_coordinador(id_personal):
+    if school_only():
+        return school_faculty_ids()
     rol_coord = Roles.query.filter_by(nombre='coordinador').first()
     if not rol_coord:
         return []
@@ -60,6 +67,8 @@ def _coordinador_gestiona_a(id_personal_coordinador, id_personal_objetivo):
 
 def _alcance_programas(rol_activo, id_personal):
     """None = alcance global (admin/utsag). Lista = ids de programa permitidos (puede ser vacía)."""
+    if school_only() and rol_activo in ('administrador', 'secretario', 'coordinador'):
+        return school_program_ids()
     if rol_activo in ('administrador', 'utsag', 'secretario'):
         return None
     if rol_activo == 'coordinador':

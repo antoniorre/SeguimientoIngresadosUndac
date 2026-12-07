@@ -3,7 +3,7 @@
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h4 class="mb-0"><i class="bi bi-clipboard-data me-2"></i>Encuestas de seguimiento</h4>
-    {% if rol_activo in ['administrador', 'utsag'] %}
+    {% if rol_activo in ['administrador', 'coordinador'] %}
     <a href="{{ url_for('admin.nueva_encuesta') }}" class="btn btn-primary btn-sm">
         <i class="bi bi-plus-lg me-1"></i>Nueva encuesta
     </a>
@@ -39,7 +39,7 @@
                     <td>
                         <a href="{{ url_for('admin.detalle_encuesta', id=enc.id_encuesta) }}"
                         class="btn btn-sm btn-outline-secondary">
-                            <i class="bi bi-eye me-1"></i>{{ 'Ver detalles' if rol_activo in ['administrador','utsag'] else 'Ver' }}
+                            <i class="bi bi-eye me-1"></i>{{ 'Ver detalles' if rol_activo in ['administrador','coordinador'] else 'Ver' }}
                         </a>
                         <a href="{{ url_for('admin.resultados_encuesta', id=enc.id_encuesta) }}"
                         class="btn btn-sm btn-outline-primary">

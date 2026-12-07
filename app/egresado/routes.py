@@ -256,21 +256,28 @@ def nuevo_grado_titulo():
 
     if request.method == 'POST':
         tipo = request.form.get('tipo', '').strip()
-
+        from datetime import date
+        try:
+            fecha = date.fromisoformat(request.form.get('fecha_obtencion', ''))
+            if tipo not in ('bachiller', 'titulado', 'maestria', 'doctorado', 'phd'):
+                raise ValueError()
+        except ValueError:
+            flash('Selecciona un grado y una fecha válidos.', 'warning')
+            return redirect(url_for('egresado.nuevo_grado_titulo'))
         logro = TrayectoriaAcademica(
             id_egresado     = e.id_egresado,
             tipo            = tipo,  # 'bachiller' | 'titulado' | 'maestria' | 'doctorado' | 'phd'
             grado_titulo    = request.form.get('grado_titulo', '').strip(),
             institucion     = request.form.get('institucion', '').strip() or 'Universidad Nacional Daniel Alcides Carrión',
-            fecha_obtencion = request.form.get('fecha_obtencion'),
+            fecha_obtencion = fecha,
             fuente          = 'DECLARADO_POR_USUARIO',
         )
         db.session.add(logro)
-        db.session.commit()
-        # El trigger `actualizar_nivel_egresado` ya actualizó es_bachiller,
-        # es_titulado, nivel_maximo, etc. en la fila de `egresados`.
-        # Refrescamos el objeto en memoria para que refleje esos cambios.
+        db.session.flush()
         db.session.refresh(e)
+        # TiDB no ejecuta triggers MySQL: mantener el nivel también desde la app.
+        e.incorporar_grado(tipo)
+        db.session.commit()
 
         flash('Grado o título registrado correctamente.', 'success')
         return redirect(url_for('egresado.trayectoria'))

@@ -4,6 +4,11 @@ from dotenv import load_dotenv
 from sqlalchemy.engine import URL
 load_dotenv()
 class Config:
+    # La instalación actual pertenece únicamente a la Escuela de Sistemas.
+    SCHOOL_ONLY = os.getenv('SCHOOL_ONLY', 'true').lower() == 'true'
+    SCHOOL_NAME = os.getenv('SCHOOL_NAME', 'Escuela de Sistemas y Computación')
+    SCHOOL_FACULTY_NAME = os.getenv('SCHOOL_FACULTY_NAME', 'Facultad de Ingeniería de Sistemas')
+    SCHOOL_PROGRAM_NAME = os.getenv('SCHOOL_PROGRAM_NAME', 'Ingeniería de Sistemas y Computación')
     REQUIRE_EMAIL_VERIFICATION = os.getenv('REQUIRE_EMAIL_VERIFICATION', 'false').lower() == 'true'
     SECRET_KEY = os.getenv('SECRET_KEY')
     SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL') or URL.create(
@@ -12,6 +17,9 @@ class Config:
         port=int(os.getenv('DB_PORT', '3306')), database=os.getenv('DB_NAME', 'seguimiento_egresados'))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True, 'pool_recycle': 280}
+    DEMO_EPHEMERAL = os.getenv('DEMO_EPHEMERAL', 'false').lower() == 'true'
+    MAIL_PROVIDER = os.getenv('MAIL_PROVIDER', 'smtp')
+    BREVO_API_KEY = os.getenv('BREVO_API_KEY')
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
     UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), 'app', 'static', 'uploads')
     SESSION_COOKIE_HTTPONLY = True

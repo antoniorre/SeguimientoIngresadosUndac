@@ -133,7 +133,7 @@ def dashboard():
     metricas = obtener_metricas_dashboard(rol_activo, current_user.id_personal, id_facultad, id_programa)
 
     # 2. Cargar listas para los desplegables de filtro
-    if rol_activo in ('administrador', 'utsag'):
+    if rol_activo in ('administrador', 'coordinador'):
         facultades = Facultades.query.order_by(Facultades.nombre).all()
     elif rol_activo == 'coordinador':
         ids_fac = _facultades_de_coordinador(current_user.id_personal)

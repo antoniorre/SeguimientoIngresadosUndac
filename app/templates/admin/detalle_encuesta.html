@@ -19,7 +19,7 @@
             {{ encuesta.estado|capitalize }}
         </span>
 
-        {% if rol_activo in ['administrador', 'utsag'] %}
+        {% if rol_activo in ['administrador', 'coordinador'] %}
             {% if encuesta.estado == 'borrador' %}
             <form method="POST" action="{{ url_for('admin.publicar_encuesta', id=encuesta.id_encuesta) }}"
                   onsubmit="return confirm('¿Publicar esta encuesta? Los egresados podrán responderla.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -76,7 +76,7 @@
                                 </div>
                                 {% endif %}
                             </div>
-                            {% if rol_activo in ['administrador', 'utsag'] and encuesta.estado == 'borrador' %}
+                            {% if rol_activo in ['administrador', 'coordinador'] and encuesta.estado == 'borrador' %}
                             <form method="POST"
                                   action="{{ url_for('admin.eliminar_pregunta', id=encuesta.id_encuesta, id_pregunta=p.id_pregunta) }}"
                                   onsubmit="return confirm('¿Eliminar esta pregunta?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -97,7 +97,7 @@
     </div>
 
     <!-- Esta columna solo aplica a admin/utsag: agregar preguntas -->
-    {% if rol_activo in ['administrador', 'utsag'] %}
+    {% if rol_activo in ['administrador', 'coordinador'] %}
     <div class="col-lg-5">
         {% if encuesta.estado == 'borrador' %}
         <div class="card">

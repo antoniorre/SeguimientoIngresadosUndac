@@ -55,6 +55,73 @@ def register_commands(app):
             db.session.commit()
         click.echo('Soporte de estudiantes habilitado; datos existentes conservados.')
 
+    @app.cli.command('upgrade-school')
+    def upgrade_school():
+        """Alinea la instalación al ámbito único de la Escuela de Sistemas.
+
+        Es idempotente: conserva personas, egresados y asignaciones históricas.
+        Solo normaliza los nombres académicos y convierte el antiguo rol de
+        docente responsable en coordinador, que es el rol vigente en esta
+        instalación.
+        """
+        from datetime import date
+        from app.models import (Facultades, ProgramasEstudio, Roles,
+                                UsuarioRoles, AsignacionesPersonal)
+
+        facultad = Facultades.query.filter(
+            Facultades.nombre.in_((
+                'Facultad de Ingeniería de Sistemas',
+                'Facultad Demo de Ingeniería',
+            ))
+        ).first()
+        if not facultad:
+            facultad = Facultades(
+                nombre='Facultad de Ingeniería de Sistemas',
+                codigo='FIS', estado='activo'
+            )
+            db.session.add(facultad)
+            db.session.flush()
+        else:
+            facultad.nombre = 'Facultad de Ingeniería de Sistemas'
+            facultad.estado = 'activo'
+
+        programas = ProgramasEstudio.query.filter_by(id_facultad=facultad.id_facultad).all()
+        programa = next((p for p in programas if p.nombre == 'Ingeniería de Sistemas y Computación'), None)
+        if not programa:
+            programa = next((p for p in programas if 'sistemas' in (p.nombre or '').lower()), None)
+        if not programa:
+            programa = ProgramasEstudio(
+                id_facultad=facultad.id_facultad,
+                nombre='Ingeniería de Sistemas y Computación',
+                codigo='ISC', estado='activo'
+            )
+            db.session.add(programa)
+        else:
+            programa.nombre = 'Ingeniería de Sistemas y Computación'
+            programa.estado = 'activo'
+        db.session.flush()
+
+        coordinador = Roles.query.filter_by(nombre='coordinador').first()
+        docente = Roles.query.filter_by(nombre='docente_responsable').first()
+        if coordinador and docente:
+            for assignment in AsignacionesPersonal.query.filter_by(id_rol=docente.id_rol).all():
+                exists = AsignacionesPersonal.query.filter_by(
+                    id_personal=assignment.id_personal, id_rol=coordinador.id_rol,
+                    id_programa=assignment.id_programa, id_facultad=assignment.id_facultad,
+                    estado=assignment.estado
+                ).first()
+                if exists:
+                    db.session.delete(assignment)
+                else:
+                    assignment.id_rol = coordinador.id_rol
+            for link in UsuarioRoles.query.filter_by(id_rol=docente.id_rol).all():
+                if not UsuarioRoles.query.filter_by(id_usuario=link.id_usuario, id_rol=coordinador.id_rol).first():
+                    db.session.add(UsuarioRoles(id_usuario=link.id_usuario, id_rol=coordinador.id_rol))
+                db.session.delete(link)
+
+        db.session.commit()
+        click.echo('Ámbito actualizado: Escuela de Sistemas y Computación. Datos conservados.')
+
     @app.cli.command('create-admin')
     @click.option('--email', prompt='Correo del administrador')
     @click.option('--password', prompt='Contraseña', hide_input=True, confirmation_prompt=True)

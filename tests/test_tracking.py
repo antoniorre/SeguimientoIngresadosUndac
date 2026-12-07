@@ -11,7 +11,7 @@ from app.models import (Usuarios,Roles,UsuarioRoles,Estudiantes,PadronSeguimient
 
 class TrackingTests(unittest.TestCase):
     def setUp(self):
-        self.app=create_app();self.app.config.update(TESTING=True,WTF_CSRF_ENABLED=False)
+        self.app=create_app();self.app.config.update(TESTING=True,WTF_CSRF_ENABLED=False,MAIL_PROVIDER='smtp',BREVO_API_KEY='',MAIL_SERVER='smtp.test.invalid',MAIL_DEFAULT_SENDER='test@undac.edu.pe')
         self.ctx=self.app.app_context();self.ctx.push();db.create_all()
         self.client=self.app.test_client()
         self.admin_role=Roles(nombre='administrador');self.student_role=Roles(nombre='estudiante')

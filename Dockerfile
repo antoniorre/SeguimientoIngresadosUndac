@@ -10,4 +10,4 @@ COPY --chown=web:web config.py run.py bootstrap_admin.py ./
 RUN mkdir -p app/static/uploads && chown -R web:web app/static/uploads
 USER web
 EXPOSE 5000
-CMD ["sh", "-c", "flask --app run upgrade-accounts && exec gunicorn --bind 0.0.0.0:5000 --workers 2 --timeout 60 run:app"]
+CMD ["sh", "-c", "flask --app run upgrade-accounts && flask --app run upgrade-school && exec gunicorn --bind 0.0.0.0:5000 --workers 2 --timeout 60 run:app"]

@@ -11,14 +11,15 @@ def digest(token, code):
     return hmac.new(current_app.config['SECRET_KEY'].encode(), (token+code).encode(), hashlib.sha256).hexdigest()
 
 def begin(email, purpose, payload):
-    if not current_app.config.get('MAIL_SERVER') or not current_app.config.get('MAIL_DEFAULT_SENDER'):
+    from app.mail_delivery import configured, send
+    if not configured():
         flash('El envío de códigos aún no está configurado. Contacta al administrador.', 'danger')
         return False
     token=secrets.token_urlsafe(32);code=f'{secrets.randbelow(1000000):06d}'
     challenge=EmailChallenge(id=token,digest=digest(token,code),expires=datetime.utcnow()+timedelta(minutes=10))
     db.session.add(challenge);db.session.commit()
     try:
-        mail.send(Message('Código de acceso — Seguimiento UNDAC', recipients=[email], body=f'Tu código es {code}. Vence en 10 minutos. No lo compartas.'))
+        send(Message('Código de acceso — Seguimiento UNDAC', recipients=[email], body=f'Tu código es {code}. Vence en 10 minutos. No lo compartas.'), mail)
     except Exception:
         challenge.consumed=True;db.session.commit()
         flash('No se pudo enviar el código. Intenta más tarde.', 'danger');return False
@@ -62,7 +63,7 @@ def confirm_email():
                     profile=AccountProfile(user_id=current_user.id_usuario,names=getattr(person,'nombres','Usuario'),surnames=getattr(person,'apellidos',None) or getattr(person,'apellido_paterno','Registrado'))
                     db.session.add(profile)
                 profile.verified_at=now;db.session.commit()
-                flash('Correo institucional verificado.','success')
+                flash('Correo electrónico verificado correctamente.','success')
                 return redirect(url_for('accounts.home'))
             if pending['purpose']!='staff': abort(400)
             payload=pending['payload'];user=db.session.get(Usuarios,payload['user'])

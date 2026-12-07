@@ -33,7 +33,7 @@ def login():
     form = PersonalLoginForm() if personal_login else LoginForm()
     # Cargar todos los roles existentes como opciones (egresado primero, por defecto)
     if personal_login:
-        todos_roles = Roles.query.filter(Roles.nombre.notin_(['egresado', 'estudiante', 'miembro'])).order_by(Roles.nombre).all()
+        todos_roles = Roles.query.filter(Roles.nombre.in_(['administrador', 'secretario', 'coordinador'])).order_by(Roles.nombre).all()
         form.rol.choices = [(str(r.id_rol), r.nombre.replace('_', ' ').title()) for r in todos_roles]
 
     if form.validate_on_submit():
@@ -56,8 +56,13 @@ def login():
                 id_rol_elegido = int(form.rol.data)
             else:
                 from app.accounts import approved
-                nombre_rol = 'egresado' if approved(usuario) else ('miembro' if usuario.tiene_rol('miembro') else ('estudiante' if usuario.es_estudiante() else 'egresado'))
+                # Las cuentas nuevas usan el rol estudiante. Conservamos
+                # compatibilidad con cuentas antiguas que tenían miembro o
+                # un registro académico en la tabla estudiantes.
+                nombre_rol = 'egresado' if approved(usuario) else ('estudiante' if (usuario.tiene_rol('estudiante') or usuario.tiene_rol('miembro') or usuario.es_estudiante()) else 'egresado')
                 rol_academico = next((r for r in usuario.roles if r.nombre == nombre_rol), None)
+                if not rol_academico and nombre_rol == 'estudiante':
+                    rol_academico = next((r for r in usuario.roles if r.nombre == 'miembro'), None)
                 id_rol_elegido = rol_academico.id_rol if rol_academico else None
             ids_del_usuario = [r.id_rol for r in usuario.roles]
 
@@ -65,7 +70,10 @@ def login():
                 flash('Tu cuenta no tiene ese rol asignado.', 'warning')
                 return render_template('auth/login.html', form=form, personal_login=personal_login)
 
-            if personal_login and current_app.config.get('REQUIRE_EMAIL_VERIFICATION'):
+            # El código se solicita únicamente en el primer acceso de una
+            # cuenta de personal. Después de confirmar, ultimo_acceso queda
+            # registrado y los siguientes ingresos usan solo la contraseña.
+            if personal_login and current_app.config.get('REQUIRE_EMAIL_VERIFICATION') and not usuario.ultimo_acceso:
                 from app.auth.email_check import begin
                 if begin(usuario.correo, 'staff', {'user':usuario.id_usuario,'role':id_rol_elegido}):
                     return redirect(url_for('auth.confirm_email'))
@@ -178,7 +186,8 @@ def recuperar_contrasena():
             </div>
             '''
             try:
-                mail.send(msg)
+                from app.mail_delivery import send
+                send(msg, mail)
             except Exception:
                 pass
 

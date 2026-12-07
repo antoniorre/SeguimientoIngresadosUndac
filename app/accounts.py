@@ -82,7 +82,7 @@ class AccessDecision(db.Model):
 
 def staff(user=None):
     user = user or current_user
-    return user.is_authenticated and user.estado == 'activo' and bool(user.personal) and user.personal.estado == 'activo' and user.rol_activo_nombre() in ('administrador','secretario','coordinador','utsag','docente_responsable')
+    return user.is_authenticated and user.estado == 'activo' and bool(user.personal) and user.personal.estado == 'activo' and user.rol_activo_nombre() in ('administrador','secretario','coordinador')
 
 def verified(user=None):
     user = user or current_user
@@ -96,9 +96,9 @@ def institutional(value):
     try:
         email = validate_email(value.strip(), check_deliverability=False).normalized.lower()
     except (EmailNotValidError, AttributeError):
-        raise ValueError('Escribe un correo institucional válido.')
-    if len(email)>150 or email.rsplit('@',1)[1] != 'undac.edu.pe':
-        raise ValueError('Utiliza tu correo institucional @undac.edu.pe.')
+        raise ValueError('Escribe un correo electrónico válido.')
+    if len(email)>150:
+        raise ValueError('El correo no puede superar 150 caracteres.')
     return email
 
 def value(name, maximum):
@@ -183,14 +183,17 @@ def wizard(step):
                 if request.form.get('confirmo')!='si' or not draft.password_hash or draft.terms_version!=TERMS_VERSION or not draft.terms_at: raise ValueError('Revisa y confirma los datos y las condiciones.')
                 locked=RegistrationDraft.query.filter_by(id=draft.id,consumed=False,step=4).update({'consumed':True},synchronize_session=False)
                 if not locked: db.session.rollback();abort(409)
-                role=Roles.query.filter_by(nombre='miembro').one()
+                role=Roles.query.filter_by(nombre='estudiante').first()
+                if not role:
+                    role=Roles(nombre='estudiante',descripcion='Estudiante de la comunidad universitaria')
+                    db.session.add(role);db.session.flush()
                 user=Usuarios(correo=draft.email,contrasena_hash=draft.password_hash,estado='activo')
                 db.session.add(user);db.session.flush()
                 db.session.add(AccountProfile(user_id=user.id_usuario,username=draft.username,names=draft.names,surnames=draft.surnames,verified_at=draft.verified_at,terms_version=draft.terms_version,terms_at=draft.terms_at))
                 db.session.add(UsuarioRoles(id_usuario=user.id_usuario,id_rol=role.id_rol))
                 draft.password_hash=None
                 db.session.commit();session.pop('registration_id',None)
-                flash('Cuenta básica creada. Inicia sesión con tu correo institucional o usuario. El acceso de egresado requiere aprobación de Secretaría.','success')
+                flash('Cuenta de estudiante creada. Inicia sesión con tu correo o usuario. El acceso de egresado requiere aprobación de Secretaría.','success')
                 return redirect(url_for('auth.login'))
             db.session.commit();return redirect(url_for('accounts.wizard',step=draft.step))
         except IntegrityError:
@@ -204,7 +207,17 @@ def policies(): return render_template('accounts/policies.html',version=TERMS_VE
 @accounts.get('/mi-cuenta')
 @login_required
 def home():
-    return render_template('accounts/home.html',profile=current_user.account_profile,application=current_user.graduate_request,approved=approved(),is_staff=staff(),verified=verified())
+    noticias=[]
+    try:
+        from app.utils.api_noticias import obtener_noticias_undac, formatear_fecha
+        resultado=obtener_noticias_undac(1, per_page=3)
+        for item in resultado.get('data',[])[:3]:
+            noticias.append({'titulo': item.get('title','Sin título'), 'fecha': formatear_fecha(item.get('created_at')), 'enlace': f"https://undac.edu.pe/noticias/{item.get('slug',item.get('id',''))}"})
+    except Exception:
+        noticias=[]
+    from app.models import AvisoComunidad
+    avisos=AvisoComunidad.query.filter(AvisoComunidad.activo.is_(True),db.or_(AvisoComunidad.vence.is_(None),AvisoComunidad.vence>=date.today()),AvisoComunidad.destinatario.in_(['todos','estudiante','egresado'])).order_by(AvisoComunidad.creado.desc()).limit(5).all()
+    return render_template('accounts/home.html',profile=current_user.account_profile,application=current_user.graduate_request,approved=approved(),is_staff=staff(),verified=verified(),noticias=noticias,avisos=avisos)
 
 @accounts.post('/mi-cuenta/verificar-correo')
 @login_required
@@ -226,12 +239,14 @@ def request_access():
     if item and item.status in ('pendiente','aprobada'): return redirect(url_for('accounts.home'))
     if request.method=='POST':
         try:
-            vals={key:value(key,lim) for key,lim in [('code',10),('dni',15),('faculty',200),('program',200)]}
+            vals={key:value(key,lim) for key,lim in [('code',10),('dni',15)]}
             if not re.fullmatch(r'\d{10}',vals['code']) or not re.fullmatch(r'\d{8,15}',vals['dni']): raise ValueError('El código debe tener 10 dígitos y el documento de 8 a 15 dígitos.')
             year=date.today().year
             vals.update({key:int(request.form.get(key,'')) for key in ('birth_year','entry_year','graduation_year')})
             if not 1900<=vals['birth_year']<=year-14 or not vals['birth_year']+14<=vals['entry_year']<=vals['graduation_year']<=year: raise ValueError('Revisa los años de nacimiento, ingreso y egreso.')
             if request.form.get('declaracion')!='si': raise ValueError('Debes confirmar la exactitud de tus datos.')
+            vals['faculty']=current_app.config.get('SCHOOL_FACULTY_NAME','Facultad de Ingeniería de Sistemas')
+            vals['program']=current_app.config.get('SCHOOL_PROGRAM_NAME','Ingeniería de Sistemas y Computación')
             if not item: item=GraduateRequest(user_id=current_user.id_usuario);db.session.add(item)
             else:
                 changed=GraduateRequest.query.filter_by(id=item.id,status=item.status).filter(GraduateRequest.status.in_(['rechazada','revocada'])).update({'status':'pendiente'},synchronize_session=False)
@@ -283,6 +298,17 @@ def review(rid):
             if action=='aprobar':
                 if not verified(item.user): raise ValueError('El correo de esta cuenta no está verificado o la cuenta está inactiva.')
                 if request.form.get('cotejado')!='si': raise ValueError('Confirma el cotejo con un documento o padrón oficial.')
+                # Validación adicional contra el padrón/API de la UNDAC. El
+                # código se consulta en el servidor; nunca se expone la URL
+                # ni la respuesta completa al navegador.
+                from app.helpers import API_BASE, consultar_api
+                if API_BASE:
+                    datos_api = consultar_api(item.code)
+                    if not datos_api:
+                        raise ValueError('No se pudo validar el código en el API de la UNDAC. Verifica el código e inténtalo nuevamente.')
+                    dni_api = str(datos_api.get('Dni', '')).strip()
+                    if dni_api and dni_api != item.dni:
+                        raise ValueError('El DNI no coincide con el registro oficial de la UNDAC.')
                 curriculum_id=request.form.get('curricula','').strip()
                 curriculum=db.session.get(Curriculas,int(curriculum_id)) if curriculum_id else None
                 if not curriculum:

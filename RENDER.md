@@ -1,4 +1,6 @@
-# Publicación en Render
+# Publicación en Render (no usada en la ejecución local)
+
+> Esta guía se conserva como referencia histórica. Por decisión actual, el proyecto **no se publicará en Render** ni se crearán servicios de pago. La ejecución activa es Docker local y el correo se conecta a Brevo por HTTPS; consulta [CORREO_BREVO_LOCAL.md](CORREO_BREVO_LOCAL.md).
 
 El archivo `render.yaml` prepara dos servicios Docker en Oregon:
 

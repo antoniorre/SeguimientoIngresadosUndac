@@ -12,17 +12,22 @@ def prepare_database():
     from app.extensions import db
     from sqlalchemy import text
     app = create_app()
+    cloud = os.getenv('DATABASE_BOOTSTRAP') == 'orm'
     # Espera también la inicialización del esquema, no solo el puerto MySQL.
     for attempt in range(60):
         try:
             with app.app_context():
-                db.session.execute(text('SELECT id_rol FROM roles LIMIT 1'))
+                db.session.execute(text('SELECT 1' if cloud else 'SELECT id_rol FROM roles LIMIT 1'))
             break
         except Exception:
             if attempt == 59:
                 raise RuntimeError('MySQL o su esquema no están disponibles. Revisa el servicio privado.') from None
             print('Esperando la inicialización de MySQL...', flush=True)
             time.sleep(3)
+    if cloud:
+        from app.cloud_setup import initialize_cloud
+        with app.app_context():
+            initialize_cloud()
     for command in ('upgrade-students', 'upgrade-tracking', 'upgrade-security', 'upgrade-accounts'):
         subprocess.run([sys.executable, '-m', 'flask', '--app', 'run', command], check=True)
     uploads = Path(app.config['UPLOAD_FOLDER'])

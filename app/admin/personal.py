@@ -7,51 +7,35 @@ from app.admin.helpers import (requiere_rol, _facultades_de_coordinador,
                                 _coordinador_gestiona_a)
 from app.extensions import db, bcrypt
 from app.models import Personal, Usuarios, Roles, UsuarioRoles, AsignacionesPersonal, Facultades, ProgramasEstudio
+from app.school_scope import enabled as school_only, school_faculty_ids, school_program_ids
 from datetime import date
 
 
 @admin.route('/admin/personal')
 @login_required
-@requiere_rol('administrador', 'utsag', 'coordinador')
+@requiere_rol('administrador')
 def personal():
     rol_activo = current_user.rol_activo_nombre()
 
-    if rol_activo in ('administrador', 'utsag'):
+    if rol_activo == 'administrador':
         q = db.session.query(Personal, Usuarios).join(Usuarios, Usuarios.id_personal == Personal.id_personal)
         if rol_activo == 'utsag':
             q = q.filter(Personal.id_personal != 1)
         lista = q.order_by(Personal.apellido_paterno).all()
-    else:  # coordinador
-        ids_gestionados = _ids_personal_gestionado_por_coordinador(current_user.id_personal)
-        lista = db.session.query(Personal, Usuarios)\
-                          .join(Usuarios, Usuarios.id_personal == Personal.id_personal)\
-                          .filter(Personal.id_personal.in_(ids_gestionados))\
-                          .order_by(Personal.apellido_paterno).all() if ids_gestionados else []
 
     return render_template('admin/personal.html', lista=lista, rol_activo=rol_activo)
 
 
 @admin.route('/admin/personal/nuevo', methods=['GET', 'POST'])
 @login_required
-@requiere_rol('administrador', 'utsag', 'coordinador')
+@requiere_rol('administrador')
 def nuevo_personal():
     rol_activo = current_user.rol_activo_nombre()
 
-    if rol_activo in ('administrador', 'utsag'):
-        roles_disponibles = Roles.query.filter(Roles.nombre.in_(['administrador', 'utsag', 'coordinador', 'secretario'] if rol_activo == 'administrador' else ['coordinador', 'secretario'])).all()
-        facultades_disponibles = Facultades.query.order_by(Facultades.nombre).all()
+    if rol_activo == 'administrador':
+        roles_disponibles = Roles.query.filter(Roles.nombre.in_(['administrador', 'coordinador', 'secretario'])).all()
+        facultades_disponibles = Facultades.query.filter(Facultades.id_facultad.in_(school_faculty_ids())).order_by(Facultades.nombre).all() if school_only() else Facultades.query.order_by(Facultades.nombre).all()
         programas_disponibles = []
-    else:  # coordinador
-        roles_disponibles = Roles.query.filter_by(nombre='docente_responsable').all()
-        facultades_disponibles = []
-        ids_facultades_propias = _facultades_de_coordinador(current_user.id_personal)
-        programas_disponibles = ProgramasEstudio.query.filter(
-            ProgramasEstudio.id_facultad.in_(ids_facultades_propias)
-        ).order_by(ProgramasEstudio.nombre).all() if ids_facultades_propias else []
-
-        if not programas_disponibles:
-            flash('No tienes facultades asignadas todavía, no puedes crear personal.', 'warning')
-            return redirect(url_for('admin.personal'))
 
     if request.method == 'POST':
         correo     = request.form.get('correo', '').strip()
@@ -81,23 +65,13 @@ def nuevo_personal():
             return redirect(url_for('admin.nuevo_personal'))
 
         rol_coord   = Roles.query.filter_by(nombre='coordinador').first()
-        rol_docente = Roles.query.filter_by(nombre='docente_responsable').first()
+        rol_docente = None
         ids_facultades = request.form.getlist('facultades')
         ids_programas  = request.form.getlist('programas')
 
         if rol_coord and str(rol_coord.id_rol) in ids_roles and not ids_facultades:
             flash('Selecciona al menos una facultad para el coordinador.', 'warning')
             return redirect(url_for('admin.nuevo_personal'))
-
-        if rol_docente and str(rol_docente.id_rol) in ids_roles:
-            if not ids_programas:
-                flash('Selecciona al menos un programa para el docente responsable.', 'warning')
-                return redirect(url_for('admin.nuevo_personal'))
-            if rol_activo == 'coordinador':
-                ids_prog_permitidos = {str(p.id_programa) for p in programas_disponibles}
-                if not set(ids_programas).issubset(ids_prog_permitidos):
-                    flash('No puedes asignar programas fuera de tu facultad.', 'danger')
-                    return redirect(url_for('admin.nuevo_personal'))
 
         nuevo = Personal(
             nombres          = request.form.get('nombres', '').strip(),
@@ -123,12 +97,6 @@ def nuevo_personal():
                     id_personal=nuevo.id_personal, id_rol=rol_coord.id_rol,
                     id_facultad=int(idf), fecha_inicio=date.today()))
 
-        if rol_docente and str(rol_docente.id_rol) in ids_roles:
-            for idp in ids_programas:
-                db.session.add(AsignacionesPersonal(
-                    id_personal=nuevo.id_personal, id_rol=rol_docente.id_rol,
-                    id_programa=int(idp), fecha_inicio=date.today()))
-
         db.session.commit()
         flash('Cuenta de personal creada correctamente.', 'success')
         return redirect(url_for('admin.personal'))
@@ -140,7 +108,7 @@ def nuevo_personal():
 
 @admin.route('/admin/personal/<int:id>/toggle', methods=['POST'])
 @login_required
-@requiere_rol('administrador', 'utsag', 'coordinador')
+@requiere_rol('administrador')
 def toggle_personal(id):
     persona = Personal.query.get_or_404(id)
     rol_activo = current_user.rol_activo_nombre()
@@ -170,7 +138,7 @@ def toggle_personal(id):
 
 @admin.route('/admin/personal/<int:id>/editar', methods=['GET', 'POST'])
 @login_required
-@requiere_rol('administrador', 'utsag', 'coordinador')
+@requiere_rol('administrador')
 def editar_personal(id):
     persona = Personal.query.get_or_404(id)
     usuario = Usuarios.query.filter_by(id_personal=id).first()
@@ -180,23 +148,12 @@ def editar_personal(id):
         flash('Esta cuenta es la administradora nativa del sistema y no puede editarse.', 'danger')
         return redirect(url_for('admin.personal'))
 
-    if rol_activo == 'coordinador':
-        if not _coordinador_gestiona_a(current_user.id_personal, id):
-            flash('No tienes permiso sobre esa cuenta.', 'danger')
-            return redirect(url_for('admin.personal'))
-        roles_disponibles = Roles.query.filter_by(nombre='docente_responsable').all()
-        facultades_disponibles = []
-        ids_facultades_propias = _facultades_de_coordinador(current_user.id_personal)
-        programas_disponibles = ProgramasEstudio.query.filter(
-            ProgramasEstudio.id_facultad.in_(ids_facultades_propias)
-        ).order_by(ProgramasEstudio.nombre).all() if ids_facultades_propias else []
-    else:
-        roles_disponibles = Roles.query.filter(Roles.nombre.in_(['administrador', 'utsag', 'coordinador', 'secretario'] if rol_activo == 'administrador' else ['coordinador', 'secretario'])).all()
-        facultades_disponibles = Facultades.query.order_by(Facultades.nombre).all()
-        programas_disponibles = []
+    roles_disponibles = Roles.query.filter(Roles.nombre.in_(['administrador', 'coordinador', 'secretario'])).all()
+    facultades_disponibles = Facultades.query.filter(Facultades.id_facultad.in_(school_faculty_ids())).order_by(Facultades.nombre).all() if school_only() else Facultades.query.order_by(Facultades.nombre).all()
+    programas_disponibles = []
 
     rol_coord   = Roles.query.filter_by(nombre='coordinador').first()
-    rol_docente = Roles.query.filter_by(nombre='docente_responsable').first()
+    rol_docente = None
 
     ids_roles_actuales = {r.id_rol for r in usuario.roles}
     ids_facultades_actuales = {a.id_facultad for a in persona.asignaciones
@@ -210,38 +167,26 @@ def editar_personal(id):
         persona.apellido_materno = request.form.get('apellido_materno', '').strip() or None
         persona.telefono         = request.form.get('telefono', '').strip() or None
 
-        if rol_activo != 'coordinador':
-            ids_roles = request.form.getlist('roles')
-            ids_permitidos = {str(r.id_rol) for r in roles_disponibles}
-            if not ids_roles or not set(ids_roles).issubset(ids_permitidos):
-                from flask import abort
-                abort(400)
-            admin_role = Roles.query.filter_by(nombre='administrador').first()
-            if usuario.id_usuario == current_user.id_usuario and usuario.es_admin() and str(admin_role.id_rol) not in ids_roles:
-                from flask import abort
-                abort(400, description='No puedes quitarte tu propio rol de administrador.')
-            if ids_roles and set(ids_roles).issubset(ids_permitidos):
-                UsuarioRoles.query.filter_by(id_usuario=usuario.id_usuario).delete()
-                for rid in ids_roles:
-                    db.session.add(UsuarioRoles(id_usuario=usuario.id_usuario, id_rol=int(rid)))
+        ids_roles = request.form.getlist('roles')
+        ids_permitidos = {str(r.id_rol) for r in roles_disponibles}
+        if not ids_roles or not set(ids_roles).issubset(ids_permitidos):
+            from flask import abort
+            abort(400)
+        admin_role = Roles.query.filter_by(nombre='administrador').first()
+        if usuario.id_usuario == current_user.id_usuario and usuario.es_admin() and str(admin_role.id_rol) not in ids_roles:
+            from flask import abort
+            abort(400, description='No puedes quitarte tu propio rol de administrador.')
+        UsuarioRoles.query.filter_by(id_usuario=usuario.id_usuario).delete()
+        for rid in ids_roles:
+            db.session.add(UsuarioRoles(id_usuario=usuario.id_usuario, id_rol=int(rid)))
 
-            if rol_coord:
-                AsignacionesPersonal.query.filter_by(id_personal=id, id_rol=rol_coord.id_rol).delete()
-                if str(rol_coord.id_rol) in ids_roles:
-                    for idf in request.form.getlist('facultades'):
-                        db.session.add(AsignacionesPersonal(
-                            id_personal=id, id_rol=rol_coord.id_rol,
-                            id_facultad=int(idf), fecha_inicio=date.today()))
-        else:
-            ids_prog_permitidos = {str(p.id_programa) for p in programas_disponibles}
-            ids_prog_validos = [p for p in request.form.getlist('programas') if p in ids_prog_permitidos]
-            if rol_docente:
-                AsignacionesPersonal.query.filter_by(id_personal=id, id_rol=rol_docente.id_rol).delete()
-                for idp in ids_prog_validos:
+        if rol_coord:
+            AsignacionesPersonal.query.filter_by(id_personal=id, id_rol=rol_coord.id_rol).delete()
+            if str(rol_coord.id_rol) in ids_roles:
+                for idf in request.form.getlist('facultades'):
                     db.session.add(AsignacionesPersonal(
-                        id_personal=id, id_rol=rol_docente.id_rol,
-                        id_programa=int(idp), fecha_inicio=date.today()))
-
+                        id_personal=id, id_rol=rol_coord.id_rol,
+                        id_facultad=int(idf), fecha_inicio=date.today()))
         nueva_clave = request.form.get('nueva_contrasena', '').strip()
         if nueva_clave:
             if len(nueva_clave) < 12 or len(nueva_clave.encode('utf-8')) > 72:
